@@ -8,6 +8,9 @@ test:
 	.venv/bin/python -m pytest -q
 
 run:
+	ENV=local DATA_DIR=./data .venv/bin/python scripts/serve.py
+
+run-ipv4:
 	ENV=local DATA_DIR=./data .venv/bin/uvicorn app.asgi:app --host 127.0.0.1 --port 8080 --reload
 
 smoke:

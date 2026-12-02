@@ -29,6 +29,10 @@ make test
 make run
 ```
 
+`make run` uses `scripts/serve.py`, which creates a dual-stack socket so both
+`*.localhost` (IPv6 on this machine) and `127.0.0.1` work. Use `make run-ipv4`
+if you prefer a plain IPv4 uvicorn bind with reload.
+
 Open:
 
 - <http://localhost:8080/> — tenant chooser
@@ -52,6 +56,8 @@ With the server running:
 ```sh
 make smoke
 ```
+
+The smoke script needs `jq` and `curl`.
 
 ## Quickstart with Podman
 
