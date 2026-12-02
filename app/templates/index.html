@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main class="chooser">
+  <p class="eyebrow">home_sweet_home · local demo</p>
+  <h1>Elige un tenant para probar.</h1>
+  <p class="lede">El enrutamiento es por subdominio. Si abriste <code>localhost</code>, usa estos enlaces; el puerto se conserva automáticamente.</p>
+  <div class="cards two">
+    <a class="card tenant-card" data-tenant-link="coyoacan.localhost" href="http://coyoacan.localhost:8080/">
+      <span class="card-index">01</span>
+      <h2>Consultorios Coyoacán</h2>
+      <p>Landing de lead-generation, terminal y portal con tareas y gráficas de ejemplo.</p>
+      <span class="text-link">Abrir tenant →</span>
+    </a>
+    <a class="card tenant-card" data-tenant-link="migracion.localhost" href="http://migracion.localhost:8080/">
+      <span class="card-index">02</span>
+      <h2>Corredores de Migración</h2>
+      <p>Landing informativa, terminal y galería con corredores de ejemplo.</p>
+      <span class="text-link">Abrir tenant →</span>
+    </a>
+  </div>
+  <div class="panel tips">
+    <h2>Si no resuelven los subdominios</h2>
+    <p>Agrega estas líneas a <code>/etc/hosts</code>:</p>
+    <pre>127.0.0.1 coyoacan.localhost migracion.localhost</pre>
+    <p>También puedes probar con curl:</p>
+    <pre>curl -H 'Host: coyoacan.localhost' http://127.0.0.1:8080/health</pre>
+    <p class="dim">En esta máquina los nombres resuelven a IPv6 (<code>::1</code>); si el navegador falla, usa <code>/etc/hosts</code>.</p>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/app.js"></script>
+{% endblock %}

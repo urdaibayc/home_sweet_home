@@ -1,0 +1,62 @@
+{
+  "coyoacan": [
+    {
+      "id": "leads_by_channel",
+      "title": "Leads por canal",
+      "type": "bar",
+      "labels": ["Google Maps", "Instagram", "Facebook", "Directo"],
+      "values": [42, 28, 17, 13],
+      "unit": "leads"
+    },
+    {
+      "id": "booking_funnel",
+      "title": "Funnel de contacto",
+      "type": "funnel",
+      "labels": ["Visita", "WhatsApp", "Visita agendada", "Renta"],
+      "values": [100, 38, 17, 6],
+      "unit": "personas"
+    },
+    {
+      "id": "peak_hours",
+      "title": "Días con más interés",
+      "type": "bar",
+      "labels": ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
+      "values": [12, 18, 15, 22, 26, 9],
+      "unit": "consultas"
+    },
+    {
+      "id": "channel_mix",
+      "title": "Mezcla de canales",
+      "type": "bar",
+      "labels": ["Maps", "IG", "FB", "Directo"],
+      "values": [42, 28, 17, 13],
+      "unit": "%"
+    }
+  ],
+  "migracion": [
+    {
+      "id": "reach_by_platform",
+      "title": "Alcance por plataforma",
+      "type": "bar",
+      "labels": ["TikTok", "Instagram", "Facebook", "Web", "Boletín"],
+      "values": [3200, 2100, 1500, 980, 640],
+      "unit": "personas"
+    },
+    {
+      "id": "whatsapp_topics",
+      "title": "Consultas por tema",
+      "type": "bar",
+      "labels": ["Legal", "Albergue", "Tránsito", "Salud"],
+      "values": [48, 31, 22, 14],
+      "unit": "mensajes"
+    },
+    {
+      "id": "monthly_trend",
+      "title": "Tendencia mensual",
+      "type": "line",
+      "labels": ["Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
+      "values": [120, 145, 160, 155, 190, 210],
+      "unit": "consultas"
+    }
+  ]
+}

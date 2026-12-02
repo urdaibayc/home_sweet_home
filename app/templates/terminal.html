@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block body_class %}terminal-page{% endblock %}
+
+{% block content %}
+<header class="site-header compact">
+  <a class="brand" href="/">
+    <span class="brand-mark">▚</span>
+    <span>{{ tenant.short_name }}</span>
+  </a>
+  <nav class="site-nav" aria-label="Principal">
+    <a href="/">Traditional web</a>
+    <a href="/portal">Portal</a>
+  </nav>
+</header>
+
+<main class="terminal-wrap">
+  <section class="terminal" aria-label="Terminal de acceso">
+    <div class="terminal-bar">
+      <span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>
+      <span class="terminal-title">{{ tenant.domain }} — guest@home_sweet_home</span>
+      <span class="terminal-badge" id="familiarity-badge">checking…</span>
+    </div>
+
+    <div class="terminal-body">
+      <div class="terminal-output" id="terminal-output" aria-live="polite"></div>
+
+      <form class="terminal-input-row" id="email-form" autocomplete="off">
+        <label class="sr-only" for="email-input">Correo electrónico</label>
+        <span class="prompt">&gt;</span>
+        <input id="email-input" name="email" type="email" placeholder="tu@correo.mx" autocomplete="email" spellcheck="false">
+        <button class="btn btn-small btn-primary" type="submit">Log In</button>
+        <a class="btn btn-small btn-ghost" href="/">Traditional web</a>
+      </form>
+
+      <div class="coc-prompt" id="coc-prompt" hidden>
+        <p>...pero antes, una cosa más: ¿has leído el código de conducta?</p>
+        <div class="inline-actions">
+          <button class="btn btn-small btn-primary" type="button" data-coc="yes">Sí</button>
+          <button class="btn btn-small btn-ghost" type="button" data-coc="no">No</button>
+        </div>
+      </div>
+
+      <div class="rooms-panel" id="rooms-panel" hidden>
+        <p class="dim">¿A dónde quieres ir?</p>
+        <div class="room-grid" id="room-grid"></div>
+      </div>
+
+      <div class="auth-wall" id="auth-wall" hidden>
+        <p class="dim">O continúa con:</p>
+        <div class="auth-options" id="auth-options"></div>
+      </div>
+    </div>
+
+    <div class="terminal-status">
+      <span id="status-line">NORMAL |* | "Visitor" | room: /lobby | coc: pending | CDMX</span>
+    </div>
+  </section>
+
+  <aside class="terminal-aside">
+    <h2>Qué estás viendo</h2>
+    <p>Un MVP local con datos sintéticos. El terminal, las cookies, la familiaridad y la telemetría son reales; los proveedores externos son placeholders.</p>
+    <ul class="checklist compact-list">
+      <li>Cookie de visitante + sesión SQLite</li>
+      <li>Score de familiaridad por señales locales</li>
+      <li>Telemetría a disco (JSONL)</li>
+      <li>Login demo solo en <code>ENV=local</code></li>
+    </ul>
+    <p class="dim small">Nada de esto se envía a GCP, Meta, WhatsApp ni Firebase en esta etapa.</p>
+  </aside>
+</main>
+
+<div class="modal-backdrop" id="error-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="error-title">
+    <div class="modal-bar">
+      <strong id="error-title">ERROR MESSAGE</strong>
+      <button class="icon-button" type="button" data-close-modal aria-label="Cerrar">×</button>
+    </div>
+    <div class="modal-body">
+      <p>Backend Time: Adds ~8–10 hours for the /api/session/init endpoint, Firestore familiarity lookup, BigQuery interaction logger, and Telegram/WhatsApp OTP handlers (add another 6–8 hours if you want to self-host signal-cli for Signal auth).</p>
+      <p class="dim">Traducción: es una broma. En esta demo el backend local ya existe; los proveedores externos siguen pendientes.</p>
+      <button class="btn btn-primary" type="button" data-close-modal>Fair enough (ESC)</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="coc-modal" hidden>
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="coc-title">
+    <div class="modal-bar">
+      <strong id="coc-title">sudo mode — /etc/urdaibay/conduct.txt</strong>
+      <button class="icon-button" type="button" data-close-coc aria-label="Cerrar">×</button>
+    </div>
+    <div class="modal-body">
+      <pre class="vim">" House rules — v1
+" 1. Be kind. 2. Protect privacy. 3. No real migrant data in demos.
+" 4. Ask before automating. 5. Leave the place better than you found it.
+~
+~
+-- NORMAL --</pre>
+      <p>Puedes quedarte aquí todo lo que quieras. O reconocer el código y seguir.</p>
+      <div class="inline-actions">
+        <button class="btn btn-primary" type="button" id="coc-acknowledge">Acknowledge &amp; Exit</button>
+        <button class="btn btn-ghost" type="button" data-close-coc>Volver al terminal</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/terminal.js"></script>
+{% endblock %}

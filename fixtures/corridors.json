@@ -1,0 +1,8 @@
+{
+  "corridors": [
+    {"origin": "Honduras", "destination": "CDMX", "volume": 420},
+    {"origin": "Guatemala", "destination": "CDMX", "volume": 310},
+    {"origin": "Venezuela", "destination": "CDMX", "volume": 280},
+    {"origin": "El Salvador", "destination": "CDMX", "volume": 190}
+  ]
+}

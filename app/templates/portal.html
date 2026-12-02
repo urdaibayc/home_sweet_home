@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block body_class %}portal-page{% endblock %}
+
+{% block content %}
+<header class="site-header compact">
+  <a class="brand" href="/">
+    <span class="brand-mark">▚</span>
+    <span>{{ tenant.short_name }}</span>
+  </a>
+  <nav class="site-nav" aria-label="Principal">
+    <a href="/">Landing</a>
+    <a href="/terminal">Terminal</a>
+  </nav>
+</header>
+
+<main class="portal-wrap">
+  <section class="portal-head">
+    <p class="eyebrow">Portal de trabajo</p>
+    <h1 id="portal-greeting">Hola.</h1>
+    <p class="lede" id="portal-subtitle">Cargando sesión local…</p>
+  </section>
+
+  <section class="panel" id="login-panel" hidden>
+    <h2>Entrar a la demo</h2>
+    <p class="dim">Este login solo existe con <code>ENV=local</code>. No hay contraseña ni proveedor externo.</p>
+    <form id="demo-login-form" class="inline-form">
+      <label>Correo<input name="email" type="email" value="demo@{{ tenant.id }}.example" required></label>
+      <button class="btn btn-primary" type="submit">Entrar como demo</button>
+    </form>
+    <p class="form-note" id="login-status" role="status"></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Tus pendientes</p>
+        <h2>Tareas activas</h2>
+      </div>
+      <span class="pill" id="task-count">—</span>
+    </div>
+    <div class="task-list" id="task-list"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Datos sintéticos</p>
+        <h2>Galería de gráficas</h2>
+      </div>
+      <span class="pill">fixtures JSON</span>
+    </div>
+    <div class="chart-grid" id="chart-grid"></div>
+  </section>
+
+  <div class="portal-status">
+    <span id="portal-status-line">NORMAL |* | "Visitor" | room: /work_room | coc: pending | CDMX</span>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/portal.js"></script>
+{% endblock %}

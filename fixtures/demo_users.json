@@ -1,0 +1,14 @@
+[
+  {
+    "tenant_id": "coyoacan",
+    "email": "demo@coyoacan.example",
+    "display_name": "Dra. Demo",
+    "role": "member"
+  },
+  {
+    "tenant_id": "migracion",
+    "email": "demo@migracion.example",
+    "display_name": "Equipo Demo",
+    "role": "member"
+  }
+]

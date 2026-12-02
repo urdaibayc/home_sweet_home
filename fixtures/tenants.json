@@ -1,0 +1,170 @@
+{
+  "coyoacan": {
+    "id": "coyoacan",
+    "name": "Consultorios Coyoacán",
+    "short_name": "Coyoacán",
+    "domain": "coyoacan.urdaibayc.com",
+    "hosts": ["coyoacan.localhost", "coyoacan.urdaibayc.com"],
+    "locale": "es-MX",
+    "theme": {
+      "accent": "#00d4ff",
+      "accent_2": "#7c5cff",
+      "bg": "#070b14",
+      "panel": "#101a2c",
+      "panel_2": "#17233a",
+      "text": "#e9efff",
+      "muted": "#9aa9c8",
+      "ok": "#48e0a4",
+      "warn": "#ffc857"
+    },
+    "greeting": ["Buenos días", "Buenas tardes", "Buenas noches"],
+    "tagline": "Consultorios amueblados por hora, medio día o día completo, con terraza y vista a los volcanes.",
+    "description": "Espacio profesional para psicólogos y terapeutas en Coyoacán, CDMX. Renta flexible y atención por WhatsApp.",
+    "whatsapp": "5215500000000",
+    "email": "hola@coyoacan.example",
+    "address": "Coyoacán, CDMX — ubicación demostrativa",
+    "status_badge": "Visitor",
+    "landing": {
+      "eyebrow": "Espacio para terapeutas y psicólogos",
+      "headline": "Un consultorio listo, con la mejor vista de Coyoacán.",
+      "subhead": "Renta por hora, medio día o día completo. Espacios amueblados, terraza y una ubicación pensada para tus sesiones.",
+      "primary_cta": "Agendar visita por WhatsApp",
+      "secondary_cta": "Ver espacios",
+      "benefits": [
+        {
+          "title": "Listo para usar",
+          "body": "Consultorios amueblados, luz cálida y todo lo necesario para recibir a tus pacientes sin montar nada."
+        },
+        {
+          "title": "Privacidad y calma",
+          "body": "Acceso discreto, espacios insonorizados y una terraza para respirar entre sesiones."
+        },
+        {
+          "title": "Flexibilidad real",
+          "body": "Reserva por hora, medio día o jornada completa. Sin contratos largos ni inversión inicial."
+        }
+      ],
+      "rooms": [
+        {
+          "name": "Consulta individual",
+          "price": "$250 MXN / hora",
+          "detail": "Ideal para sesiones de 50 minutos. Incluye recepción y sala de espera."
+        },
+        {
+          "name": "Media jornada",
+          "price": "$850 MXN / 4 horas",
+          "detail": "Bloque de 4 horas para agenda continua. Café y agua incluidas."
+        },
+        {
+          "name": "Día completo",
+          "price": "$1,500 MXN / 8 horas",
+          "detail": "Jornada completa con acceso a terraza y sala de juntas."
+        }
+      ],
+      "proof": "Pensado para psicólogos, terapeutas y profesionales de la salud que quieren un espacio profesional sin rentar uno propio.",
+      "faq": [
+        {
+          "q": "¿Puedo conocer el espacio antes de rentar?",
+          "a": "Sí. Agenda una visita por WhatsApp y te mostramos los consultorios y la terraza."
+        },
+        {
+          "q": "¿Hay contrato mínimo?",
+          "a": "No. Puedes reservar por hora, medio día o día completo según tu agenda."
+        },
+        {
+          "q": "¿Dónde está ubicado?",
+          "a": "En Coyoacán, cerca del centro. La ubicación exacta se comparte al agendar la visita."
+        }
+      ],
+      "newsletter": false
+    },
+    "rooms": [
+      {"id": "park", "name": "/park", "label": "Anuncios y comunidad", "description": "Novedades del espacio y recomendaciones para terapeutas."},
+      {"id": "forest", "name": "/forest", "label": "Datos y exploración", "description": "Mapas, métricas y lecturas sobre el consultorio."},
+      {"id": "cafeteria", "name": "/cafeteria", "label": "Conversación", "description": "Ideas, preguntas frecuentes y contacto por WhatsApp."},
+      {"id": "work_room", "name": "/work_room", "label": "Tareas y gráficas", "description": "Pendientes, avances y galería de datos."},
+      {"id": "house", "name": "/house", "label": "Tu perfil", "description": "Preferencias, accesos y configuración."}
+    ],
+    "tasks": [
+      {"id": "coy-t1", "title": "Subir hoja de ocupación Q4", "current": 1, "total": 2},
+      {"id": "coy-t2", "title": "Aprobar creativos de Google Maps e Instagram", "current": 0, "total": 2},
+      {"id": "coy-t3", "title": "Confirmar número de WhatsApp para seguimiento", "current": 0, "total": 1}
+    ]
+  },
+  "migracion": {
+    "id": "migracion",
+    "name": "Corredores de Migración",
+    "short_name": "Migración",
+    "domain": "migracion.urdaibayc.com",
+    "hosts": ["migracion.localhost", "migracion.urdaibayc.com"],
+    "locale": "es-MX",
+    "theme": {
+      "accent": "#48e0a4",
+      "accent_2": "#5c9dff",
+      "bg": "#07130f",
+      "panel": "#0f241d",
+      "panel_2": "#17362c",
+      "text": "#e8fff6",
+      "muted": "#9bc9b8",
+      "ok": "#48e0a4",
+      "warn": "#ffc857"
+    },
+    "greeting": ["Buenos días", "Buenas tardes", "Buenas noches"],
+    "tagline": "Datos abiertos para entender rutas, necesidades y respuestas a personas migrantes.",
+    "description": "Organización social que publica información sobre corredores migratorios, albergues y temas de apoyo.",
+    "whatsapp": "5215500000001",
+    "email": "hola@migracion.example",
+    "address": "CDMX — espacio demostrativo",
+    "status_badge": "Visitor",
+    "landing": {
+      "eyebrow": "Organización social",
+      "headline": "Información clara para acompañar rutas migratorias.",
+      "subhead": "Un solo lugar para leer datos, consultar recursos y entender los corredores de origen y destino.",
+      "primary_cta": "Explorar el tablero",
+      "secondary_cta": "Recibir el boletín",
+      "benefits": [
+        {
+          "title": "Datos con contexto",
+          "body": "Corredores, volúmenes y tendencias presentados de forma simple para equipos y donantes."
+        },
+        {
+          "title": "Canales unidos",
+          "body": "Web, boletín y redes en una sola narrativa de alcance y conversación."
+        },
+        {
+          "title": "Privacidad primero",
+          "body": "No publicamos datos personales de personas migrantes. Solo agregados y metadatos."
+        }
+      ],
+      "rooms": [],
+      "proof": "Material demostrativo. Los datos de esta versión son sintéticos y no representan personas reales.",
+      "faq": [
+        {
+          "q": "¿De dónde salen los datos?",
+          "a": "En esta demo, de fixtures locales. La integración con BigQuery y boletín queda para la siguiente etapa."
+        },
+        {
+          "q": "¿Puedo descargar los datos?",
+          "a": "En esta versión solo se muestran agregados de ejemplo. La exportación se definirá con la organización."
+        },
+        {
+          "q": "¿Cómo se protegen los datos sensibles?",
+          "a": "Con minimización, agregación y controles de acceso. No se almacenan datos personales en la demo."
+        }
+      ],
+      "newsletter": true
+    },
+    "rooms": [
+      {"id": "park", "name": "/park", "label": "Pulso público", "description": "Anuncios y recursos para la comunidad."},
+      {"id": "forest", "name": "/forest", "label": "Datos y corredores", "description": "Mapas y series de origen-destino."},
+      {"id": "cafeteria", "name": "/cafeteria", "label": "Conversación", "description": "Preguntas, WhatsApp y redes."},
+      {"id": "work_room", "name": "/work_room", "label": "Tareas y gráficas", "description": "Pendientes del equipo y galería de datos."},
+      {"id": "house", "name": "/house", "label": "Tu perfil", "description": "Preferencias y configuración."}
+    ],
+    "tasks": [
+      {"id": "mig-t1", "title": "Conectar exportación del boletín", "current": 1, "total": 2},
+      {"id": "mig-t2", "title": "Validar corredores con el equipo", "current": 0, "total": 2},
+      {"id": "mig-t3", "title": "Revisar métricas de TikTok", "current": 0, "total": 1}
+    ]
+  }
+}

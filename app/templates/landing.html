@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header class="site-header">
+  <a class="brand" href="/">
+    <span class="brand-mark">▚</span>
+    <span>{{ tenant.name }}</span>
+  </a>
+  <nav class="site-nav" aria-label="Principal">
+    <a href="#espacios">Espacios</a>
+    <a href="#como-funciona">Cómo funciona</a>
+    <a href="#preguntas">Preguntas</a>
+    <a href="/portal">Portal</a>
+    <a class="nav-terminal" href="/terminal">Terminal</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">{{ tenant.landing.eyebrow }}</p>
+      <h1>{{ tenant.landing.headline }}</h1>
+      <p class="lede">{{ tenant.landing.subhead }}</p>
+      <div class="hero-actions">
+        {% if tenant.id == 'coyoacan' %}
+        <a class="btn btn-primary" data-whatsapp-cta href="#contacto">{{ tenant.landing.primary_cta }}</a>
+        {% else %}
+        <a class="btn btn-primary" href="/terminal">{{ tenant.landing.primary_cta }}</a>
+        {% endif %}
+        <a class="btn btn-ghost" href="{% if tenant.id == 'coyoacan' %}#espacios{% else %}#contacto{% endif %}">{{ tenant.landing.secondary_cta }}</a>
+      </div>
+      <p class="microcopy">{{ tenant.address }} · {{ tenant.email }}</p>
+    </div>
+    <div class="hero-panel" aria-label="Vista previa del terminal">
+      <div class="mini-terminal">
+        <div class="mini-bar">
+          <span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>
+          <span class="mini-title">{{ tenant.domain }}</span>
+        </div>
+        <div class="mini-body">
+          <p><span class="prompt">&gt;</span> {{ tenant.greeting[0] }}, visitante<span class="cursor">█</span></p>
+          <p class="dim">// familiaridad: calculando…</p>
+          <p><span class="prompt">&gt;</span> entrar al portal</p>
+          <div class="mini-input">tu@correo.mx<span class="cursor">█</span></div>
+          <div class="mini-actions"><span class="chip">Log In</span><span class="chip chip-ghost">Traditional web</span></div>
+          <p class="dim small">demo local · fixtures JSON</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="como-funciona">
+    <div class="section-head">
+      <p class="eyebrow">Simple, de principio a fin</p>
+      <h2>Menos fricción. Más sesiones.</h2>
+    </div>
+    <div class="cards three">
+      {% for benefit in tenant.landing.benefits %}
+      <article class="card">
+        <span class="card-index">{{ loop.index }}</span>
+        <h3>{{ benefit.title }}</h3>
+        <p>{{ benefit.body }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if tenant.landing.rooms %}
+  <section class="section" id="espacios">
+    <div class="section-head">
+      <p class="eyebrow">Espacios y tarifas</p>
+      <h2>Elige el bloque que necesitas.</h2>
+    </div>
+    <div class="cards three">
+      {% for room in tenant.landing.rooms %}
+      <article class="card price-card">
+        <h3>{{ room.name }}</h3>
+        <p class="price">{{ room.price }}</p>
+        <p>{{ room.detail }}</p>
+        <a class="text-link" data-whatsapp-cta href="#contacto">Preguntar por WhatsApp →</a>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="proof">{{ tenant.landing.proof }}</p>
+  </section>
+  {% endif %}
+
+  <section class="section split" id="contacto">
+    <div>
+      <p class="eyebrow">{% if tenant.id == 'coyoacan' %}Agenda una visita{% else %}Mantente en contacto{% endif %}</p>
+      <h2>{% if tenant.id == 'coyoacan' %}Cuéntanos qué necesitas y te contactamos.{% else %}Recibe el boletín y novedades del proyecto.{% endif %}</h2>
+      <p class="lede">Déjanos tus datos. En esta demo se guardan en SQLite local; no se envían a ningún servicio externo.</p>
+      <ul class="checklist">
+        <li>Respuesta por WhatsApp o correo</li>
+        <li>Sin compromiso y sin contratos largos</li>
+        <li>Datos sintéticos en esta versión</li>
+      </ul>
+    </div>
+    <form class="lead-form" id="lead-form" novalidate>
+      <input type="hidden" name="utm_source" value="">
+      <input type="hidden" name="utm_medium" value="">
+      <input type="hidden" name="utm_campaign" value="">
+      <input type="hidden" name="utm_content" value="">
+      <input type="hidden" name="utm_term" value="">
+      <div class="hp-field" aria-hidden="true">
+        <label>Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <label>Nombre<input name="name" autocomplete="name" required maxlength="200" placeholder="Tu nombre"></label>
+      <label>Correo<input name="email" type="email" autocomplete="email" required maxlength="320" placeholder="tu@correo.mx"></label>
+      <label>WhatsApp / teléfono<input name="phone" autocomplete="tel" maxlength="60" placeholder="+52 55 0000 0000"></label>
+      <label>Mensaje<textarea name="message" rows="4" maxlength="4000" placeholder="Cuéntanos brevemente qué buscas"></textarea></label>
+      <label class="check"><input type="checkbox" name="consent" required> Acepto ser contactado y el aviso de privacidad de esta demo.</label>
+      <button class="btn btn-primary" type="submit">Enviar</button>
+      <p class="form-note" id="lead-status" role="status"></p>
+    </form>
+  </section>
+
+  <section class="section" id="preguntas">
+    <div class="section-head">
+      <p class="eyebrow">Preguntas frecuentes</p>
+      <h2>Lo que suelen preguntar.</h2>
+    </div>
+    <div class="faq">
+      {% for item in tenant.landing.faq %}
+      <details>
+        <summary>{{ item.q }}</summary>
+        <p>{{ item.a }}</p>
+      </details>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div>
+    <strong>{{ tenant.name }}</strong>
+    <p>{{ tenant.tagline }}</p>
+  </div>
+  <div class="footer-links">
+    <a href="/terminal">Terminal</a>
+    <a href="/portal">Portal</a>
+    <a href="/health">Health</a>
+  </div>
+  <p class="fineprint">Demo local · {{ tenant.domain }} · sin datos reales</p>
+</footer>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/app.js"></script>
+{% endblock %}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="{{ tenant.locale if tenant else 'es-MX' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or 'home_sweet_home' }}</title>
+  <meta name="description" content="{{ description or '' }}">
+  <meta name="theme-color" content="{{ theme.bg }}">
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    :root {
+      --accent: {{ theme.accent }};
+      --accent-2: {{ theme.accent_2 }};
+      --bg: {{ theme.bg }};
+      --panel: {{ theme.panel }};
+      --panel-2: {{ theme.panel_2 }};
+      --text: {{ theme.text }};
+      --muted: {{ theme.muted }};
+      --ok: {{ theme.ok }};
+      --warn: {{ theme.warn }};
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body
+  class="{{ body_class or '' }}"
+  data-tenant="{{ tenant.id if tenant else '' }}"
+  data-whatsapp="{{ tenant.whatsapp if tenant else '' }}"
+  data-demo="{{ '1' if demo_banner else '0' }}"
+>
+  {% if demo_banner %}
+  <div class="demo-banner" role="status">
+    <strong>Demo local</strong> · datos sintéticos · sin GCP, sin credenciales reales
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

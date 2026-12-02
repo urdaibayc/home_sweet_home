@@ -1,0 +1,36 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Containerfile
+    environment:
+      ENV: ${ENV:-local}
+      ORIGIN_SECRET: ${ORIGIN_SECRET:-dev-local-secret-change-me}
+      IP_HASH_SECRET: ${IP_HASH_SECRET:-dev-ip-hash-secret-change-me}
+      DEMO_MODE: ${DEMO_MODE:-1}
+      DATA_DIR: /data
+    volumes:
+      - app_data:/data
+    expose:
+      - "8080"
+    restart: unless-stopped
+
+  caddy:
+    image: docker.io/library/caddy:2-alpine
+    environment:
+      ORIGIN_SECRET: ${ORIGIN_SECRET:-dev-local-secret-change-me}
+    ports:
+      # Rootless Podman cannot bind 80 by default. Use http://<tenant>.localhost:8080.
+      - "8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  app_data:
+  caddy_data:
+  caddy_config:
