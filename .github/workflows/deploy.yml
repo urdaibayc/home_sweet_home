@@ -62,7 +62,7 @@ jobs:
           TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/home_sweet_home_test
           FIRESTORE_EMULATOR_HOST: 127.0.0.1:8080
           FIRESTORE_PROJECT: test-project
-        run: pytest -q
+        run: python -m pytest -q
 
   deploy:
     name: Build and deploy to Cloud Run
