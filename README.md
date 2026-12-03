@@ -129,6 +129,32 @@ Edit the JSON and restart the app (or delete `data/app.sqlite3` to reseed tasks/
 - Telemetry events drop keys named `password`, `passphrase`, `value`, `input`, `email`, `text`, and `secret` before writing.
 - IP addresses are stored only as HMAC-SHA256 hashes.
 
+## Local pipelines (Cloudflare Logpush + LGTM)
+
+The `local_pipelines` branch adds a local Cloudflare HTTP request ingestion
+worker and a Grafana LGTM stack:
+
+```sh
+make pipelines-up     # separate Compose project: lgtm + cf-worker only
+make pipelines-wait   # wait for Grafana, Prometheus, and OTLP readiness
+make pipelines-logs
+make pipeline-once    # one-shot ingest of the synthetic fixture
+make pipelines-down
+```
+
+- Grafana: <http://127.0.0.1:3000> (`admin` / `admin` locally)
+- Prometheus: <http://127.0.0.1:9090>
+- OTLP HTTP: `http://127.0.0.1:4318`
+
+The worker reads `fixtures/cloudflare/http_requests.ndjson`, writes SQLite
+(`data/cf.sqlite3` locally, or the `pipeline_data` volume in Compose), and
+exports metrics, logs, and traces to the all-in-one `grafana/otel-lgtm`
+container. The local metrics backend is Prometheus; Mimir is a production
+option, not part of the local image.
+
+See [`docs/cloudflare-logpush.md`](docs/cloudflare-logpush.md) for the BigQuery
+DDL, Logpush configs, privacy rules, and local commands.
+
 ## Future integration seams
 
 `app/adapters/base.py` describes the boundaries for:
@@ -144,6 +170,10 @@ The current implementations are SQLite (`app/store.py`) and local JSONL (`app/te
 
 ## Roadmap
 
+- [x] Add a local Cloudflare Logpush ingestion worker
+- [x] Add a local LGTM stack with provisioned Grafana dashboards
+- [x] Add BigQuery DDL and Logpush field configs for `http_requests`
+- [ ] Add a real Logpush HTTP receiver (next branch)
 - [ ] Replace fixture charts with BigQuery pre-aggregated views
 - [ ] Add MinIO for S3-compatible telemetry during local development
 - [ ] Add Firestore emulator parity for sessions/profiles

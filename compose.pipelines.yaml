@@ -1,0 +1,45 @@
+services:
+  lgtm:
+    image: docker.io/grafana/otel-lgtm:0.29.0
+    init: true
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DATABASE_WAL: "true"
+      ENABLE_LOGS_GRAFANA: "true"
+    ports:
+      - "3000:3000" # Grafana
+      - "4317:4317" # OTLP gRPC
+      - "4318:4318" # OTLP HTTP
+      - "9090:9090" # Prometheus
+    volumes:
+      - lgtm_data:/data
+      - ./observability/grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/custom.yaml:ro
+      - ./observability/grafana/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/custom:ro
+    restart: unless-stopped
+
+  cf-worker:
+    build:
+      context: ./pipelines
+      dockerfile: Containerfile
+    environment:
+      CF_DB: /data/cf.sqlite3
+      CF_IP_HASH_SECRET: ${CF_IP_HASH_SECRET:-dev-cf-ip-hash-change-me}
+      CF_STRICT: ${CF_STRICT:-0}
+      CF_WATCH_INTERVAL: ${CF_WATCH_INTERVAL:-10}
+      CF_OTLP_WAIT_SECONDS: ${CF_OTLP_WAIT_SECONDS:-120}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_SERVICE_NAME: cf-logpush-worker
+      OTEL_SDK_DISABLED: "0"
+    volumes:
+      - ./fixtures/cloudflare:/inbox:ro
+      - pipeline_data:/data
+    depends_on:
+      - lgtm
+    restart: unless-stopped
+
+volumes:
+  lgtm_data:
+  pipeline_data:

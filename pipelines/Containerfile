@@ -1,0 +1,22 @@
+FROM docker.io/library/python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
+
+WORKDIR /app
+
+RUN groupadd --system worker \
+    && useradd --system --gid worker --home-dir /app --shell /usr/sbin/nologin worker
+
+COPY requirements.txt ./
+RUN pip install --no-cache-dir --requirement requirements.txt
+
+COPY cf_logpush ./cf_logpush
+
+RUN mkdir -p /data /inbox && chown -R worker:worker /app /data /inbox
+
+USER worker
+
+ENTRYPOINT ["python", "-m", "cf_logpush.worker"]
+CMD ["--watch", "/inbox", "--interval", "10"]
