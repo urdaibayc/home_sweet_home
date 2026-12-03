@@ -16,6 +16,7 @@ class Settings:
     fixtures_dir: Path
     demo_mode: bool
     database_url: str | None = None
+    firestore_project: str | None = None
     base_dir: Path = BASE_DIR
 
     @property
@@ -60,4 +61,5 @@ class Settings:
             fixtures_dir=fixtures_dir,
             demo_mode=demo_mode,
             database_url=os.getenv("DATABASE_URL") or None,
+            firestore_project=os.getenv("FIRESTORE_PROJECT") or None,
         )

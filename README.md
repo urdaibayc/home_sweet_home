@@ -20,7 +20,7 @@ This is a **sanity-check MVP**. It uses JSON fixtures, SQLite, and local disk. N
 - Demo login (local only) and portal with tasks + chart gallery rendered from fixtures
 - Health endpoint and a curl-based smoke test
 - Podman + Caddy local stack
-- SQLite locally, Cloud SQL Postgres in production via `DATABASE_URL`
+- SQLite locally; Firestore in production; Postgres available via `DATABASE_URL`
 - GitHub Actions CI and automatic Cloud Run deployment on merge to `main`
 
 ## Quickstart without containers
@@ -130,14 +130,25 @@ GitHub Actions is configured for:
 - **Production deploy** on every push to `main` (including a merged PR): tests,
   build and push to Artifact Registry, then deploy to Cloud Run.
 
-Production uses Cloud SQL Postgres through `DATABASE_URL`. Local development
-keeps the SQLite default. The deployment workflow uses Workload Identity
-Federation; no GCP JSON keys are stored in GitHub.
+Production uses Firestore Native for sessions, users, tasks, and leads, which
+keeps an MVP inside the Firestore free tier. Local development keeps the SQLite
+default. Postgres via `DATABASE_URL` remains available for other environments.
+The deployment workflow uses Workload Identity Federation; no GCP JSON keys are
+stored in GitHub.
 
-See [`docs/deploy-gcp.md`](docs/deploy-gcp.md) for the one-time GCP, Cloud SQL,
+See [`docs/deploy-gcp.md`](docs/deploy-gcp.md) for the one-time GCP, Firestore,
 Secret Manager, WIF, and Cloudflare setup. The deploy job is skipped until all
 required repository variables are present, so merging before setup will run CI
 but will not attempt a broken production deploy.
+
+Current target:
+
+```text
+Project:           urdaibayc-437101
+Artifact Registry: us / home-sweet-home
+Cloud Run:         us-central1 / home-sweet-home
+Firestore:         nam5 (US multi-region)
+```
 
 ```sh
 # configure repository variables after creating the GCP resources
@@ -151,10 +162,10 @@ Required repository variables:
 
 ```text
 GCP_PROJECT_ID
-GCP_REGION
+ARTIFACT_REGION        # us (multi-region)
+CLOUD_RUN_REGION       # us-central1
 ARTIFACT_REPO
 CLOUD_RUN_SERVICE
-CLOUD_SQL_CONNECTION_NAME
 CLOUD_RUN_SERVICE_ACCOUNT
 GCP_WORKLOAD_IDENTITY_PROVIDER
 GCP_DEPLOY_SERVICE_ACCOUNT
@@ -164,7 +175,8 @@ GCP_DEPLOY_SERVICE_ACCOUNT
 
 - `ENV=local` enables the demo login and bypasses the origin-secret check.
 - Outside `ENV=local`, `ORIGIN_SECRET` and `IP_HASH_SECRET` are required, and requests without `X-Origin-Secret` are rejected.
-- `DATABASE_URL` selects Cloud SQL Postgres in production; without it the app uses the local SQLite file.
+- `FIRESTORE_PROJECT` selects Firestore in production.
+- `DATABASE_URL` selects Postgres when you want the SQLAlchemy/Postgres path; without either setting the app uses local SQLite.
 - Demo login is disabled unless `ENV=local` **and** `DEMO_MODE=1`.
 - Cookies are `HttpOnly` and `SameSite=Lax`; `Secure` is enabled outside local.
 - Telemetry events drop keys named `password`, `passphrase`, `value`, `input`, `email`, `text`, and `secret` before writing.
@@ -215,8 +227,8 @@ The current implementations are SQLite (`app/store.py`) and local JSONL (`app/te
 - [x] Add a local LGTM stack with provisioned Grafana dashboards
 - [x] Add BigQuery DDL and Logpush field configs for `http_requests`
 - [x] Add CI and automatic Cloud Run deployment on merge to `main`
-- [x] Add Cloud SQL Postgres support via `DATABASE_URL`
-- [ ] Add Alembic migrations before changing production schema
+- [x] Add optional Postgres support via `DATABASE_URL`
+- [ ] Add a Firestore schema/versioning strategy before document-shape changes
 - [ ] Add a real Logpush HTTP receiver (next branch)
 - [ ] Replace fixture charts with BigQuery pre-aggregated views
 - [ ] Add MinIO for S3-compatible telemetry during local development

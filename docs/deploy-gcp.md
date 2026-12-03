@@ -1,35 +1,47 @@
 # Deploy to production on merge
 
-The repository now has:
+The repository has:
 
-- `.github/workflows/ci.yml` — tests and builds the container on PRs and `main`.
+- `.github/workflows/ci.yml` — tests, Postgres/Firestore integration tests, and a
+  container build on PRs and `main`.
 - `.github/workflows/deploy.yml` — on push to `main` (a merged PR), runs tests,
   pushes the image to Artifact Registry, and deploys the app to Cloud Run.
 
-The pipeline uses **Workload Identity Federation**, so no long-lived GCP JSON
-keys are stored in GitHub.
+Production uses:
 
-Production assumes:
-
-- **Cloud Run** for the app container.
-- **Cloud SQL for PostgreSQL** for sessions, users, tasks, and leads.
-- **Secret Manager** for `ORIGIN_SECRET`, `IP_HASH_SECRET`, and `DATABASE_URL`.
+- **Cloud Run** for the app.
+- **Firestore Native** for sessions, users, tasks, and leads. This stays inside
+  the Firestore free tier for an MVP: 1 GiB storage, 50k reads/day, 20k
+  writes/day.
+- **Secret Manager** for `ORIGIN_SECRET` and `IP_HASH_SECRET`.
 - **Cloudflare** in front of Cloud Run. Cloudflare must inject
   `X-Origin-Secret`; without it the app returns 403 except for `/health`.
 
-Caddy and the LGTM pipeline remain local-only.
+Local development still uses SQLite. Postgres via `DATABASE_URL` remains
+available for other environments.
+
+## Region choice
+
+Cloud Run is regional, so “US multi-region” works for Artifact Registry and
+Firestore but not for Cloud Run itself.
+
+This setup uses:
+
+```text
+Artifact Registry: us        (multi-region)
+Cloud Run:         us-central1
+Firestore:         nam5      (US multi-region)
+```
 
 ## 1. Set local shell variables
 
 ```sh
-export PROJECT_ID="your-gcp-project"
+export PROJECT_ID="urdaibayc-437101"
 export PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
-export REGION="us-central1"
+export ARTIFACT_REGION="us"
+export CLOUD_RUN_REGION="us-central1"
 export AR_REPO="home-sweet-home"
 export SERVICE="home-sweet-home"
-export SQL_INSTANCE="home-sweet-home-pg"
-export DB_NAME="home_sweet_home"
-export DB_USER="home_sweet_home"
 export RUNTIME_SA="hsh-runner@${PROJECT_ID}.iam.gserviceaccount.com"
 export DEPLOY_SA="hsh-deployer@${PROJECT_ID}.iam.gserviceaccount.com"
 export GITHUB_REPO="urdaibayc/home_sweet_home"
@@ -41,7 +53,7 @@ export GITHUB_REPO="urdaibayc/home_sweet_home"
 gcloud services enable \
   run.googleapis.com \
   artifactregistry.googleapis.com \
-  sqladmin.googleapis.com \
+  firestore.googleapis.com \
   secretmanager.googleapis.com \
   iamcredentials.googleapis.com \
   --project="$PROJECT_ID"
@@ -52,45 +64,21 @@ gcloud services enable \
 ```sh
 gcloud artifacts repositories create "$AR_REPO" \
   --repository-format=docker \
-  --location="$REGION" \
+  --location="$ARTIFACT_REGION" \
   --description="home_sweet_home images" \
   --project="$PROJECT_ID"
 ```
 
-## 4. Create Cloud SQL Postgres
+## 4. Create Firestore
 
 ```sh
-gcloud sql instances create "$SQL_INSTANCE" \
-  --database-version=POSTGRES_16 \
-  --tier=db-g1-small \
-  --region="$REGION" \
-  --project="$PROJECT_ID"
-
-gcloud sql databases create "$DB_NAME" \
-  --instance="$SQL_INSTANCE" \
-  --project="$PROJECT_ID"
-
-export DB_PASSWORD="$(openssl rand -hex 24)"
-
-gcloud sql users create "$DB_USER" \
-  --instance="$SQL_INSTANCE" \
-  --password="$DB_PASSWORD" \
+gcloud firestore databases create \
+  --location=nam5 \
+  --type=firestore-native \
   --project="$PROJECT_ID"
 ```
 
-Keep `DB_PASSWORD` for the `DATABASE_URL` step. Record the connection name:
-
-```sh
-gcloud sql instances describe "$SQL_INSTANCE" \
-  --format='value(connectionName)' \
-  --project="$PROJECT_ID"
-```
-
-The connection name looks like `project:region:instance`.
-
-The app creates its tables on startup with `CREATE TABLE IF NOT EXISTS`. That is
-fine for this MVP, but add Alembic migrations before making schema changes that
-must preserve production data.
+If the default Firestore database already exists, skip this step.
 
 ## 5. Create service accounts
 
@@ -108,7 +96,8 @@ Grant the runtime account:
 
 ```sh
 for role in \
-  roles/cloudsql.client \
+  roles/datastore.user \
+  roles/artifactregistry.reader \
   roles/secretmanager.secretAccessor \
   roles/logging.logWriter \
   roles/monitoring.metricWriter
@@ -132,7 +121,6 @@ do
     --role="$role"
 done
 
-# Let the deployer act only as the runtime service account.
 gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" \
   --member="serviceAccount:$DEPLOY_SA" \
   --role="roles/iam.serviceAccountUser" \
@@ -141,42 +129,18 @@ gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA" \
 
 ## 6. Create Secret Manager secrets
 
-Generate the app secrets:
-
 ```sh
 ORIGIN_SECRET="$(openssl rand -hex 32)"
 IP_HASH_SECRET="$(openssl rand -hex 32)"
-```
 
-The database password must be URL-encoded in `DATABASE_URL`. Example:
-
-```sh
-export CONNECTION_NAME="$(gcloud sql instances describe "$SQL_INSTANCE" --format='value(connectionName)' --project="$PROJECT_ID")"
-
-export DATABASE_URL="$(python3 - <<'PY'
-import os, urllib.parse
-user = urllib.parse.quote(os.environ["DB_USER"], safe="")
-password = urllib.parse.quote(os.environ["DB_PASSWORD"], safe="")
-db = urllib.parse.quote(os.environ["DB_NAME"], safe="")
-print(f"postgresql+psycopg://{user}:{password}@/{db}?host=/cloudsql/{os.environ['CONNECTION_NAME']}")
-PY
-)"
-```
-
-Create the secrets:
-
-```sh
 printf '%s' "$ORIGIN_SECRET" | gcloud secrets create origin-secret \
   --data-file=- --replication-policy=automatic --project="$PROJECT_ID"
 
 printf '%s' "$IP_HASH_SECRET" | gcloud secrets create ip-hash-secret \
   --data-file=- --replication-policy=automatic --project="$PROJECT_ID"
-
-printf '%s' "$DATABASE_URL" | gcloud secrets create database-url \
-  --data-file=- --replication-policy=automatic --project="$PROJECT_ID"
 ```
 
-If a secret already exists, add a version instead:
+If a secret already exists:
 
 ```sh
 printf '%s' "$NEW_VALUE" | gcloud secrets versions add SECRET_NAME --data-file=-
@@ -213,14 +177,12 @@ projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/github-pool/provi
 
 ## 8. Configure GitHub variables
 
-Run from the repository root:
-
 ```sh
 GCP_PROJECT_ID="$PROJECT_ID" \
-GCP_REGION="$REGION" \
+ARTIFACT_REGION="$ARTIFACT_REGION" \
+CLOUD_RUN_REGION="$CLOUD_RUN_REGION" \
 ARTIFACT_REPO="$AR_REPO" \
 CLOUD_RUN_SERVICE="$SERVICE" \
-CLOUD_SQL_CONNECTION_NAME="$CONNECTION_NAME" \
 CLOUD_RUN_SERVICE_ACCOUNT="$RUNTIME_SA" \
 GCP_WORKLOAD_IDENTITY_PROVIDER="projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github-pool/providers/github-provider" \
 GCP_DEPLOY_SERVICE_ACCOUNT="$DEPLOY_SA" \
@@ -268,10 +230,12 @@ gh run watch
 After that, every push to `main` — including a merged PR — runs tests, builds
 and pushes the image, and deploys the new revision.
 
-## Optional: require PR checks
+## Optional: Postgres instead of Firestore
 
-Protect `main` and require the `CI / Test` check before merge. The deploy
-workflow also runs tests, but branch protection is the earlier gate.
+The app still supports Postgres through `DATABASE_URL` and the SQLAlchemy
+store. If you later move sessions/leads to Cloud SQL or an external Postgres,
+add the connection string as a Secret Manager secret and pass it through the
+deploy workflow. Firestore is the free-tier default for this repo.
 
 ## Rollback
 
@@ -280,20 +244,20 @@ Cloud Run keeps revisions. Roll back with:
 ```sh
 gcloud run services update-traffic "$SERVICE" \
   --to-revisions=PREVIOUS_REVISION=100 \
-  --region="$REGION" \
+  --region="$CLOUD_RUN_REGION" \
   --project="$PROJECT_ID"
 ```
 
 List revisions:
 
 ```sh
-gcloud run revisions list --service="$SERVICE" --region="$REGION" --project="$PROJECT_ID"
+gcloud run revisions list --service="$SERVICE" --region="$CLOUD_RUN_REGION" --project="$PROJECT_ID"
 ```
 
 ## Known production gaps
 
 - Telemetry batches still write to local `/tmp` in Cloud Run and are ephemeral.
   Move them to GCS or BigQuery before relying on them in production.
-- The app creates tables at startup. Add Alembic before schema changes that
-  need migrations.
+- Firestore has no SQL migrations; add a schema/versioning strategy before
+  changing document shapes in ways that require backfills.
 - The LGTM stack and Cloudflare Logpush worker are local-only.

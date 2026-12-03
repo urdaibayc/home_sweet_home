@@ -14,13 +14,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.config import Settings
 from app.fixtures import load_fixtures
-from app.store import Store
+from app.storage import make_store
 
 
 def main() -> None:
     settings = Settings.from_env()
     fixtures = load_fixtures(settings)
-    store = Store(settings.resolved_database_url)
+    store = make_store(settings)
     store.init(fixtures["tenants"], fixtures["demo_users"])
     print("Seeded database")
     for tenant_id in fixtures["tenants"]:
