@@ -15,11 +15,18 @@ class Settings:
     data_dir: Path
     fixtures_dir: Path
     demo_mode: bool
+    database_url: str | None = None
     base_dir: Path = BASE_DIR
 
     @property
     def db_path(self) -> Path:
         return self.data_dir / "app.sqlite3"
+
+    @property
+    def resolved_database_url(self) -> str:
+        if self.database_url:
+            return self.database_url
+        return f"sqlite:///{self.db_path}"
 
     @property
     def is_local(self) -> bool:
@@ -52,4 +59,5 @@ class Settings:
             data_dir=data_dir,
             fixtures_dir=fixtures_dir,
             demo_mode=demo_mode,
+            database_url=os.getenv("DATABASE_URL") or None,
         )

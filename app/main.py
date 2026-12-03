@@ -229,7 +229,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raise RuntimeError("ORIGIN_SECRET and IP_HASH_SECRET are required outside ENV=local")
 
     fixtures = load_fixtures(settings)
-    store = Store(settings.db_path)
+    store = Store(settings.resolved_database_url)
     store.init(fixtures["tenants"], fixtures["demo_users"])
 
     templates = Jinja2Templates(directory=str(settings.base_dir / "app" / "templates"))

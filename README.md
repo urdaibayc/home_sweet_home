@@ -20,6 +20,8 @@ This is a **sanity-check MVP**. It uses JSON fixtures, SQLite, and local disk. N
 - Demo login (local only) and portal with tasks + chart gallery rendered from fixtures
 - Health endpoint and a curl-based smoke test
 - Podman + Caddy local stack
+- SQLite locally, Cloud SQL Postgres in production via `DATABASE_URL`
+- GitHub Actions CI and automatic Cloud Run deployment on merge to `main`
 
 ## Quickstart without containers
 
@@ -120,10 +122,49 @@ Caddy :80  ──►  FastAPI app :8080
 
 Edit the JSON and restart the app (or delete `data/app.sqlite3` to reseed tasks/users) to change the demo.
 
+## Deployment
+
+GitHub Actions is configured for:
+
+- **CI** on pull requests and `main`: tests plus a container build.
+- **Production deploy** on every push to `main` (including a merged PR): tests,
+  build and push to Artifact Registry, then deploy to Cloud Run.
+
+Production uses Cloud SQL Postgres through `DATABASE_URL`. Local development
+keeps the SQLite default. The deployment workflow uses Workload Identity
+Federation; no GCP JSON keys are stored in GitHub.
+
+See [`docs/deploy-gcp.md`](docs/deploy-gcp.md) for the one-time GCP, Cloud SQL,
+Secret Manager, WIF, and Cloudflare setup. The deploy job is skipped until all
+required repository variables are present, so merging before setup will run CI
+but will not attempt a broken production deploy.
+
+```sh
+# configure repository variables after creating the GCP resources
+./scripts/configure-github-deploy.sh
+
+# first deploy / manual redeploy
+gh workflow run deploy.yml
+```
+
+Required repository variables:
+
+```text
+GCP_PROJECT_ID
+GCP_REGION
+ARTIFACT_REPO
+CLOUD_RUN_SERVICE
+CLOUD_SQL_CONNECTION_NAME
+CLOUD_RUN_SERVICE_ACCOUNT
+GCP_WORKLOAD_IDENTITY_PROVIDER
+GCP_DEPLOY_SERVICE_ACCOUNT
+```
+
 ## Local vs production behavior
 
 - `ENV=local` enables the demo login and bypasses the origin-secret check.
 - Outside `ENV=local`, `ORIGIN_SECRET` and `IP_HASH_SECRET` are required, and requests without `X-Origin-Secret` are rejected.
+- `DATABASE_URL` selects Cloud SQL Postgres in production; without it the app uses the local SQLite file.
 - Demo login is disabled unless `ENV=local` **and** `DEMO_MODE=1`.
 - Cookies are `HttpOnly` and `SameSite=Lax`; `Secure` is enabled outside local.
 - Telemetry events drop keys named `password`, `passphrase`, `value`, `input`, `email`, `text`, and `secret` before writing.
@@ -173,6 +214,9 @@ The current implementations are SQLite (`app/store.py`) and local JSONL (`app/te
 - [x] Add a local Cloudflare Logpush ingestion worker
 - [x] Add a local LGTM stack with provisioned Grafana dashboards
 - [x] Add BigQuery DDL and Logpush field configs for `http_requests`
+- [x] Add CI and automatic Cloud Run deployment on merge to `main`
+- [x] Add Cloud SQL Postgres support via `DATABASE_URL`
+- [ ] Add Alembic migrations before changing production schema
 - [ ] Add a real Logpush HTTP receiver (next branch)
 - [ ] Replace fixture charts with BigQuery pre-aggregated views
 - [ ] Add MinIO for S3-compatible telemetry during local development

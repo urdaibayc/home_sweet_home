@@ -20,9 +20,9 @@ from app.store import Store
 def main() -> None:
     settings = Settings.from_env()
     fixtures = load_fixtures(settings)
-    store = Store(settings.db_path)
+    store = Store(settings.resolved_database_url)
     store.init(fixtures["tenants"], fixtures["demo_users"])
-    print(f"Seeded {settings.db_path}")
+    print("Seeded database")
     for tenant_id in fixtures["tenants"]:
         print(f"  {tenant_id}: {len(store.get_tasks(tenant_id))} tasks")
 
