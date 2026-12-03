@@ -1,4 +1,6 @@
-.PHONY: install test run smoke podman-up podman-down clean
+PIPELINE_COMPOSE = podman compose -p home_sweet_home_pipelines -f compose.pipelines.yaml
+
+.PHONY: install test run smoke podman-up podman-down clean pipelines-up pipelines-down pipelines-logs pipelines-wait pipeline-once pipeline-test cf-fixture
 
 install:
 	uv venv .venv
@@ -21,6 +23,29 @@ podman-up:
 
 podman-down:
 	podman compose -f compose.yaml down
+
+## Start only the local observability pipeline: LGTM + Cloudflare worker.
+pipelines-up:
+	$(PIPELINE_COMPOSE) up --build -d
+
+pipelines-down:
+	$(PIPELINE_COMPOSE) down
+
+pipelines-logs:
+	$(PIPELINE_COMPOSE) logs -f cf-worker
+
+pipelines-wait:
+	.venv/bin/python scripts/wait_for_lgtm.py
+
+## One-shot ingest of the synthetic Cloudflare fixture inside the running worker.
+pipeline-once:
+	$(PIPELINE_COMPOSE) exec cf-worker python -m cf_logpush.worker --once /inbox/http_requests.ndjson
+
+pipeline-test:
+	.venv/bin/python -m pytest -q tests/test_cf_logpush.py
+
+cf-fixture:
+	.venv/bin/python scripts/generate_cf_fixture.py
 
 clean:
 	rm -rf data .venv __pycache__ .pytest_cache

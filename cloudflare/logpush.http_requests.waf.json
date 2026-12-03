@@ -1,0 +1,41 @@
+{
+  "dataset": "http_requests",
+  "output_options": {
+    "output_type": "ndjson",
+    "field_names": [
+      "RayID",
+      "EdgeStartTimestamp",
+      "EdgeEndTimestamp",
+      "EdgeTimeToFirstByteMs",
+      "EdgeColoCode",
+      "ClientIP",
+      "ClientCountry",
+      "ClientASN",
+      "ClientDeviceType",
+      "ClientRequestHost",
+      "ClientRequestMethod",
+      "ClientRequestURI",
+      "ClientRequestProtocol",
+      "ClientRequestReferer",
+      "ClientRequestUserAgent",
+      "EdgeResponseStatus",
+      "EdgeResponseBytes",
+      "EdgeResponseContentType",
+      "OriginResponseStatus",
+      "OriginResponseDurationMs",
+      "CacheCacheStatus",
+      "CacheResponseBytes",
+      "WAFAttackScore",
+      "WAFSQLiAttackScore",
+      "WAFXSSAttackScore",
+      "WAFRCEAttackScore",
+      "FirewallMatchesActions",
+      "FirewallMatchesRuleIDs",
+      "SecurityLevel"
+    ],
+    "timestamp_format": "rfc3339",
+    "CVE-2021-44228": true
+  },
+  "max_upload_bytes": 5000000,
+  "max_upload_records": 50000
+}

@@ -1,0 +1,1 @@
+"""Cloudflare Logpush local pipeline."""

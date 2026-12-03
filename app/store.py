@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
+
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Connection
 
 
 SCHEMA = """
@@ -93,20 +96,36 @@ def utc_now() -> str:
 
 
 class Store:
-    def __init__(self, db_path: Path):
-        self.db_path = db_path
+    """SQLAlchemy-backed store for SQLite locally and Cloud SQL Postgres in prod."""
 
-    def connect(self) -> sqlite3.Connection:
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(self.db_path, timeout=5)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA busy_timeout=5000")
-        return conn
+    def __init__(self, database_url: str):
+        if "://" not in database_url:
+            database_url = f"sqlite:///{Path(database_url).resolve()}"
+        self.database_url = database_url
+        if database_url.startswith("sqlite:///"):
+            sqlite_path = Path(database_url.removeprefix("sqlite:///"))
+            sqlite_path.parent.mkdir(parents=True, exist_ok=True)
+        connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
+        self.engine = create_engine(
+            database_url,
+            future=True,
+            pool_pre_ping=True,
+            connect_args=connect_args,
+        )
+
+    @contextmanager
+    def connect(self) -> Iterator[Connection]:
+        with self.engine.begin() as conn:
+            yield conn
 
     def init(self, tenants: dict[str, Any], demo_users: list[dict[str, Any]]) -> None:
         with self.connect() as conn:
-            conn.executescript(SCHEMA)
+            if self.database_url.startswith("sqlite"):
+                conn.execute(text("PRAGMA journal_mode=WAL"))
+                conn.execute(text("PRAGMA busy_timeout=5000"))
+            for statement in SCHEMA.split(";"):
+                if statement.strip():
+                    conn.execute(text(statement))
 
         for tenant_id, tenant in tenants.items():
             for index, task in enumerate(tenant.get("tasks", [])):
@@ -134,28 +153,40 @@ class Store:
         user_id = f"user_{uuid.uuid5(uuid.NAMESPACE_URL, f'{tenant_id}:{email}').hex[:16]}"
         with self.connect() as conn:
             conn.execute(
-                """
-                INSERT INTO users (user_id, tenant_id, email, display_name, role, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT(tenant_id, email) DO UPDATE SET
-                    display_name = excluded.display_name,
-                    role = excluded.role
-                """,
-                (user_id, tenant_id, email.lower(), display_name, role, utc_now()),
+                text(
+                    """
+                    INSERT INTO users (user_id, tenant_id, email, display_name, role, created_at)
+                    VALUES (:user_id, :tenant_id, :email, :display_name, :role, :created_at)
+                    ON CONFLICT(tenant_id, email) DO UPDATE SET
+                        display_name = excluded.display_name,
+                        role = excluded.role
+                    """
+                ),
+                {
+                    "user_id": user_id,
+                    "tenant_id": tenant_id,
+                    "email": email.lower(),
+                    "display_name": display_name,
+                    "role": role,
+                    "created_at": utc_now(),
+                },
             )
         return self.get_user_by_email(tenant_id, email)  # type: ignore[return-value]
 
     def get_user_by_email(self, tenant_id: str, email: str) -> dict[str, Any] | None:
         with self.connect() as conn:
             row = conn.execute(
-                "SELECT * FROM users WHERE tenant_id = ? AND email = ?",
-                (tenant_id, email.lower()),
-            ).fetchone()
+                text("SELECT * FROM users WHERE tenant_id = :tenant_id AND email = :email"),
+                {"tenant_id": tenant_id, "email": email.lower()},
+            ).mappings().first()
         return dict(row) if row else None
 
     def get_user(self, user_id: str) -> dict[str, Any] | None:
         with self.connect() as conn:
-            row = conn.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
+            row = conn.execute(
+                text("SELECT * FROM users WHERE user_id = :user_id"),
+                {"user_id": user_id},
+            ).mappings().first()
         return dict(row) if row else None
 
     # --- tasks ----------------------------------------------------------
@@ -170,40 +201,43 @@ class Store:
     ) -> None:
         with self.connect() as conn:
             conn.execute(
-                """
-                INSERT INTO tasks (task_id, tenant_id, title, progress_current, progress_total, status, sort_order)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(task_id) DO UPDATE SET
-                    tenant_id = excluded.tenant_id,
-                    title = excluded.title,
-                    progress_total = excluded.progress_total,
-                    sort_order = excluded.sort_order
-                """,
-                (
-                    task_id,
-                    tenant_id,
-                    title,
-                    current,
-                    total,
-                    "done" if total > 0 and current >= total else "pending",
-                    sort_order,
+                text(
+                    """
+                    INSERT INTO tasks (task_id, tenant_id, title, progress_current, progress_total, status, sort_order)
+                    VALUES (:task_id, :tenant_id, :title, :current, :total, :status, :sort_order)
+                    ON CONFLICT(task_id) DO UPDATE SET
+                        tenant_id = excluded.tenant_id,
+                        title = excluded.title,
+                        progress_total = excluded.progress_total,
+                        sort_order = excluded.sort_order
+                    """
                 ),
+                {
+                    "task_id": task_id,
+                    "tenant_id": tenant_id,
+                    "title": title,
+                    "current": current,
+                    "total": total,
+                    "status": "done" if total > 0 and current >= total else "pending",
+                    "sort_order": sort_order,
+                },
             )
 
     def get_tasks(self, tenant_id: str) -> list[dict[str, Any]]:
         with self.connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM tasks WHERE tenant_id = ? ORDER BY sort_order, title",
-                (tenant_id,),
-            ).fetchall()
+                text("SELECT * FROM tasks WHERE tenant_id = :tenant_id ORDER BY sort_order, title"),
+                {"tenant_id": tenant_id},
+            ).mappings().all()
         return [dict(row) for row in rows]
 
     # --- visitor profiles ----------------------------------------------
     def get_visitor(self, visitor_id: str) -> dict[str, Any] | None:
         with self.connect() as conn:
             row = conn.execute(
-                "SELECT * FROM visitor_profiles WHERE visitor_id = ?", (visitor_id,)
-            ).fetchone()
+                text("SELECT * FROM visitor_profiles WHERE visitor_id = :visitor_id"),
+                {"visitor_id": visitor_id},
+            ).mappings().first()
         return dict(row) if row else None
 
     def upsert_visitor(
@@ -217,26 +251,47 @@ class Store:
         now = utc_now()
         with self.connect() as conn:
             existing = conn.execute(
-                "SELECT visitor_id FROM visitor_profiles WHERE visitor_id = ?", (visitor_id,)
-            ).fetchone()
+                text("SELECT visitor_id FROM visitor_profiles WHERE visitor_id = :visitor_id"),
+                {"visitor_id": visitor_id},
+            ).first()
             if existing:
                 conn.execute(
-                    """
-                    UPDATE visitor_profiles
-                       SET ip_hash = ?, headers_hash = ?, country = ?, city = ?,
-                           last_seen = ?, visits = visits + 1
-                     WHERE visitor_id = ?
-                    """,
-                    (ip_hash, headers_hash, country, city, now, visitor_id),
+                    text(
+                        """
+                        UPDATE visitor_profiles
+                           SET ip_hash = :ip_hash, headers_hash = :headers_hash,
+                               country = :country, city = :city,
+                               last_seen = :last_seen, visits = visits + 1
+                         WHERE visitor_id = :visitor_id
+                        """
+                    ),
+                    {
+                        "ip_hash": ip_hash,
+                        "headers_hash": headers_hash,
+                        "country": country,
+                        "city": city,
+                        "last_seen": now,
+                        "visitor_id": visitor_id,
+                    },
                 )
             else:
                 conn.execute(
-                    """
-                    INSERT INTO visitor_profiles
-                        (visitor_id, ip_hash, headers_hash, country, city, first_seen, last_seen, visits)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-                    """,
-                    (visitor_id, ip_hash, headers_hash, country, city, now, now),
+                    text(
+                        """
+                        INSERT INTO visitor_profiles
+                            (visitor_id, ip_hash, headers_hash, country, city, first_seen, last_seen, visits)
+                        VALUES (:visitor_id, :ip_hash, :headers_hash, :country, :city, :first_seen, :last_seen, 1)
+                        """
+                    ),
+                    {
+                        "visitor_id": visitor_id,
+                        "ip_hash": ip_hash,
+                        "headers_hash": headers_hash,
+                        "country": country,
+                        "city": city,
+                        "first_seen": now,
+                        "last_seen": now,
+                    },
                 )
 
     # --- sessions -------------------------------------------------------
@@ -252,68 +307,97 @@ class Store:
         now = utc_now()
         with self.connect() as conn:
             conn.execute(
-                """
-                INSERT INTO sessions
-                    (session_id, tenant_id, visitor_id, familiarity_score, predicted_bucket,
-                     entry_choice, created_at, last_seen_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    session_id,
-                    tenant_id,
-                    visitor_id,
-                    familiarity_score,
-                    predicted_bucket,
-                    entry_choice,
-                    now,
-                    now,
+                text(
+                    """
+                    INSERT INTO sessions
+                        (session_id, tenant_id, visitor_id, familiarity_score, predicted_bucket,
+                         entry_choice, created_at, last_seen_at)
+                    VALUES (:session_id, :tenant_id, :visitor_id, :familiarity_score,
+                            :predicted_bucket, :entry_choice, :created_at, :last_seen_at)
+                    """
                 ),
+                {
+                    "session_id": session_id,
+                    "tenant_id": tenant_id,
+                    "visitor_id": visitor_id,
+                    "familiarity_score": familiarity_score,
+                    "predicted_bucket": predicted_bucket,
+                    "entry_choice": entry_choice,
+                    "created_at": now,
+                    "last_seen_at": now,
+                },
             )
         return self.get_session(session_id)  # type: ignore[return-value]
 
     def get_session(self, session_id: str) -> dict[str, Any] | None:
         with self.connect() as conn:
-            row = conn.execute("SELECT * FROM sessions WHERE session_id = ?", (session_id,)).fetchone()
+            row = conn.execute(
+                text("SELECT * FROM sessions WHERE session_id = :session_id"),
+                {"session_id": session_id},
+            ).mappings().first()
         return dict(row) if row else None
 
     def touch_session(self, session_id: str, familiarity_score: int, predicted_bucket: str) -> None:
         with self.connect() as conn:
             conn.execute(
-                """
-                UPDATE sessions
-                   SET familiarity_score = ?, predicted_bucket = ?, last_seen_at = ?
-                 WHERE session_id = ?
-                """,
-                (familiarity_score, predicted_bucket, utc_now(), session_id),
+                text(
+                    """
+                    UPDATE sessions
+                       SET familiarity_score = :familiarity_score,
+                           predicted_bucket = :predicted_bucket,
+                           last_seen_at = :last_seen_at
+                     WHERE session_id = :session_id
+                    """
+                ),
+                {
+                    "familiarity_score": familiarity_score,
+                    "predicted_bucket": predicted_bucket,
+                    "last_seen_at": utc_now(),
+                    "session_id": session_id,
+                },
             )
 
     def set_session_entry(self, session_id: str, entry_choice: str) -> None:
         with self.connect() as conn:
             conn.execute(
-                "UPDATE sessions SET entry_choice = ?, last_seen_at = ? WHERE session_id = ?",
-                (entry_choice, utc_now(), session_id),
+                text(
+                    "UPDATE sessions SET entry_choice = :entry_choice, last_seen_at = :last_seen_at "
+                    "WHERE session_id = :session_id"
+                ),
+                {"entry_choice": entry_choice, "last_seen_at": utc_now(), "session_id": session_id},
             )
 
     def authenticate_session(self, session_id: str, user_id: str) -> None:
         with self.connect() as conn:
             conn.execute(
-                """
-                UPDATE sessions
-                   SET user_id = ?, authenticated = 1, last_seen_at = ?
-                 WHERE session_id = ?
-                """,
-                (user_id, utc_now(), session_id),
+                text(
+                    """
+                    UPDATE sessions
+                       SET user_id = :user_id, authenticated = 1, last_seen_at = :last_seen_at
+                     WHERE session_id = :session_id
+                    """
+                ),
+                {"user_id": user_id, "last_seen_at": utc_now(), "session_id": session_id},
             )
 
     def accept_coc(self, session_id: str, version: str) -> None:
+        now = utc_now()
         with self.connect() as conn:
             conn.execute(
-                """
-                UPDATE sessions
-                   SET has_read_coc = 1, coc_version = ?, coc_accepted_at = ?, last_seen_at = ?
-                 WHERE session_id = ?
-                """,
-                (version, utc_now(), utc_now(), session_id),
+                text(
+                    """
+                    UPDATE sessions
+                       SET has_read_coc = 1, coc_version = :coc_version,
+                           coc_accepted_at = :coc_accepted_at, last_seen_at = :last_seen_at
+                     WHERE session_id = :session_id
+                    """
+                ),
+                {
+                    "coc_version": version,
+                    "coc_accepted_at": now,
+                    "last_seen_at": now,
+                    "session_id": session_id,
+                },
             )
 
     # --- leads ----------------------------------------------------------
@@ -323,37 +407,44 @@ class Store:
         lead_id = f"lead_{uuid.uuid4().hex[:16]}"
         with self.connect() as conn:
             conn.execute(
-                """
-                INSERT INTO leads
-                    (lead_id, tenant_id, name, email, phone, message, consent,
-                     utm_source, utm_medium, utm_campaign, utm_content, utm_term,
-                     session_id, ip_hash, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    lead_id,
-                    kwargs["tenant_id"],
-                    kwargs["name"],
-                    kwargs["email"],
-                    kwargs.get("phone"),
-                    kwargs.get("message"),
-                    int(kwargs["consent"]),
-                    kwargs.get("utm_source"),
-                    kwargs.get("utm_medium"),
-                    kwargs.get("utm_campaign"),
-                    kwargs.get("utm_content"),
-                    kwargs.get("utm_term"),
-                    kwargs.get("session_id"),
-                    kwargs.get("ip_hash"),
-                    utc_now(),
+                text(
+                    """
+                    INSERT INTO leads
+                        (lead_id, tenant_id, name, email, phone, message, consent,
+                         utm_source, utm_medium, utm_campaign, utm_content, utm_term,
+                         session_id, ip_hash, created_at)
+                    VALUES (:lead_id, :tenant_id, :name, :email, :phone, :message, :consent,
+                            :utm_source, :utm_medium, :utm_campaign, :utm_content, :utm_term,
+                            :session_id, :ip_hash, :created_at)
+                    """
                 ),
+                {
+                    "lead_id": lead_id,
+                    "tenant_id": kwargs["tenant_id"],
+                    "name": kwargs["name"],
+                    "email": kwargs["email"],
+                    "phone": kwargs.get("phone"),
+                    "message": kwargs.get("message"),
+                    "consent": int(kwargs["consent"]),
+                    "utm_source": kwargs.get("utm_source"),
+                    "utm_medium": kwargs.get("utm_medium"),
+                    "utm_campaign": kwargs.get("utm_campaign"),
+                    "utm_content": kwargs.get("utm_content"),
+                    "utm_term": kwargs.get("utm_term"),
+                    "session_id": kwargs.get("session_id"),
+                    "ip_hash": kwargs.get("ip_hash"),
+                    "created_at": utc_now(),
+                },
             )
         return lead_id
 
     def count_leads(self, tenant_id: str) -> int:
         with self.connect() as conn:
-            row = conn.execute("SELECT COUNT(*) AS n FROM leads WHERE tenant_id = ?", (tenant_id,)).fetchone()
-        return int(row["n"])
+            row = conn.execute(
+                text("SELECT COUNT(*) AS n FROM leads WHERE tenant_id = :tenant_id"),
+                {"tenant_id": tenant_id},
+            ).mappings().first()
+        return int(row["n"]) if row else 0
 
     # --- telemetry ------------------------------------------------------
     def add_telemetry_batch(
@@ -361,24 +452,34 @@ class Store:
     ) -> None:
         with self.connect() as conn:
             conn.execute(
-                """
-                INSERT INTO telemetry_batches (batch_id, session_id, tenant_id, path, event_count, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (batch_id, session_id, tenant_id, path, event_count, utc_now()),
+                text(
+                    """
+                    INSERT INTO telemetry_batches (batch_id, session_id, tenant_id, path, event_count, created_at)
+                    VALUES (:batch_id, :session_id, :tenant_id, :path, :event_count, :created_at)
+                    """
+                ),
+                {
+                    "batch_id": batch_id,
+                    "session_id": session_id,
+                    "tenant_id": tenant_id,
+                    "path": path,
+                    "event_count": event_count,
+                    "created_at": utc_now(),
+                },
             )
 
     def count_telemetry_batches(self, session_id: str) -> int:
         with self.connect() as conn:
             row = conn.execute(
-                "SELECT COUNT(*) AS n FROM telemetry_batches WHERE session_id = ?", (session_id,)
-            ).fetchone()
-        return int(row["n"])
+                text("SELECT COUNT(*) AS n FROM telemetry_batches WHERE session_id = :session_id"),
+                {"session_id": session_id},
+            ).mappings().first()
+        return int(row["n"]) if row else 0
 
     def ping(self) -> bool:
         try:
             with self.connect() as conn:
-                conn.execute("SELECT 1")
+                conn.execute(text("SELECT 1"))
             return True
-        except sqlite3.Error:
+        except Exception:
             return False

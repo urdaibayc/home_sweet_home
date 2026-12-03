@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 from .config import Settings
 from .fixtures import load_fixtures
-from .store import Store
+from .storage import make_store
 from .telemetry import write_telemetry_batch
 
 DEFAULT_THEME = {
@@ -229,7 +229,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raise RuntimeError("ORIGIN_SECRET and IP_HASH_SECRET are required outside ENV=local")
 
     fixtures = load_fixtures(settings)
-    store = Store(settings.db_path)
+    store = make_store(settings)
     store.init(fixtures["tenants"], fixtures["demo_users"])
 
     templates = Jinja2Templates(directory=str(settings.base_dir / "app" / "templates"))

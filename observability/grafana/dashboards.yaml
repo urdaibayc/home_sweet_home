@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: "home_sweet_home pipelines"
+    orgId: 1
+    folder: "Pipelines"
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    options:
+      path: /otel-lgtm/grafana/conf/provisioning/dashboards/custom
+      foldersFromFilesStructure: false
