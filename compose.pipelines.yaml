@@ -6,7 +6,6 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_DATABASE_WAL: "true"
       ENABLE_LOGS_GRAFANA: "true"
     ports:
       - "3000:3000" # Grafana
