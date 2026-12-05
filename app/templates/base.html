@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title or 'home_sweet_home' }}</title>
   <meta name="description" content="{{ description or '' }}">
+  {% if not demo_banner %}<meta name="robots" content="noindex, nofollow">{% endif %}
   <meta name="theme-color" content="{{ theme.bg }}">
   <link rel="stylesheet" href="/static/style.css">
   <style>

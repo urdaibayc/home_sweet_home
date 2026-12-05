@@ -109,3 +109,23 @@ jobs:
           tags: home-sweet-home:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  edge:
+    name: Edge Worker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: edge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: edge/package-lock.json
+      - name: Install edge dependencies
+        run: npm ci
+      - name: Run edge tests
+        run: npm test
+      - name: Dry-run edge Worker build
+        run: npm run check

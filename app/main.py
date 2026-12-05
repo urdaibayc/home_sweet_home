@@ -67,6 +67,12 @@ class TelemetryPayload(BaseModel):
 
 
 def hostname(request: Request) -> str:
+    settings: Settings = request.app.state.settings
+    if not settings.is_local and request.headers.get("x-origin-secret") == settings.origin_secret:
+        forwarded_host = request.headers.get("x-forwarded-host", "")
+        if forwarded_host:
+            value = forwarded_host.split(",")[0].strip().split(":")[0]
+            return value.lower().strip("[]")
     value = request.url.hostname or request.headers.get("host", "")
     return value.strip().lower().strip("[]")
 
@@ -219,7 +225,7 @@ def session_payload(request: Request, session: dict[str, Any], tenant: dict[str,
             else None
         ),
         "first_visit": first_visit,
-        "demo_mode": settings.is_local and settings.demo_mode,
+        "demo_mode": settings.demo_mode,
     }
 
 
@@ -263,7 +269,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "status": "ok",
             "env": settings.env,
-            "demo_mode": settings.is_local and settings.demo_mode,
+            "demo_mode": settings.demo_mode,
             "tenants": sorted(fixtures["tenants"].keys()),
             "db": "ok" if store.ping() else "error",
         }
@@ -351,7 +357,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/demo/login")
     def demo_login(request: Request, payload: DemoLogin):
-        if not (settings.is_local and settings.demo_mode):
+        if not settings.demo_mode:
             raise HTTPException(status_code=404, detail="Demo login is disabled")
         tenant = tenant_for(request)
         if not EMAIL_RE.match(payload.email):
@@ -367,6 +373,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         email = payload.email.lower()
         user = store.get_user_by_email(tenant["id"], email)
         if user is None:
+            if not settings.is_local:
+                raise HTTPException(status_code=403, detail="Solo cuentas demo autorizadas")
             display = email.split("@")[0].replace(".", " ").replace("_", " ").title()
             user = store.upsert_user(tenant["id"], email, display or "Demo User", "member")
         store.authenticate_session(session["session_id"], user["user_id"])

@@ -24,7 +24,8 @@ def make_client(tmp_path: Path, *, env: str = "local", demo_mode: bool = True) -
             demo_mode=demo_mode,
         )
     )
-    return TestClient(app)
+    base_url = "https://testserver" if env != "local" else "http://testserver"
+    return TestClient(app, base_url=base_url)
 
 
 @pytest.fixture()
@@ -203,8 +204,8 @@ def test_production_requires_origin_secret(tmp_path: Path) -> None:
     assert client.get("/health", headers=COYO).status_code == 200
 
 
-def test_demo_login_disabled_outside_local(tmp_path: Path) -> None:
-    client = make_client(tmp_path, env="production")
+def test_demo_login_disabled_when_demo_mode_off(tmp_path: Path) -> None:
+    client = make_client(tmp_path, env="production", demo_mode=False)
     headers = {**COYO, "X-Origin-Secret": "test-origin-secret"}
     client.post(
         "/api/session/init",
@@ -213,3 +214,44 @@ def test_demo_login_disabled_outside_local(tmp_path: Path) -> None:
     )
     response = client.post("/api/demo/login", headers=headers, json={"email": "demo@coyoacan.example"})
     assert response.status_code == 404
+
+
+def test_production_demo_login_allows_only_seeded_users(tmp_path: Path) -> None:
+    client = make_client(tmp_path, env="production", demo_mode=True)
+    headers = {"Host": "home-sweet-home.run.app", "X-Origin-Secret": "test-origin-secret", "X-Forwarded-Host": "coyoacan.urdaibayc.com"}
+    init = client.post(
+        "/api/session/init",
+        headers=headers,
+        json={"timezone": "America/Mexico_City", "screen": "1x1", "language": "es-MX"},
+    )
+    assert init.status_code == 200
+    assert init.json()["demo_mode"] is True
+
+    rejected = client.post("/api/demo/login", headers=headers, json={"email": "stranger@example.com"})
+    assert rejected.status_code == 403
+
+    allowed = client.post("/api/demo/login", headers=headers, json={"email": "demo@coyoacan.example"})
+    assert allowed.status_code == 200
+    assert allowed.json()["user"]["display_name"] == "Dra. Demo"
+
+    tasks = client.get("/api/tasks", headers=headers)
+    assert tasks.status_code == 200
+    assert len(tasks.json()["tasks"]) == 3
+
+
+def test_production_forwarded_host_requires_origin_secret(tmp_path: Path) -> None:
+    client = make_client(tmp_path, env="production", demo_mode=True)
+    untrusted = client.get("/", headers={"Host": "home-sweet-home.run.app", "X-Forwarded-Host": "migracion.urdaibayc.com"})
+    assert untrusted.status_code == 403
+
+    trusted = client.get(
+        "/",
+        headers={
+            "Host": "home-sweet-home.run.app",
+            "X-Forwarded-Host": "migracion.urdaibayc.com",
+            "X-Origin-Secret": "test-origin-secret",
+        },
+    )
+    assert trusted.status_code == 200
+    assert "Corredores de Migración" in trusted.text
+    assert 'name="robots" content="noindex, nofollow"' in trusted.text
