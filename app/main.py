@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
@@ -290,16 +290,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             description=tenant.get("description", ""),
         )
 
-    @app.get("/terminal", response_class=HTMLResponse)
+    @app.get("/terminal")
     def terminal(request: Request):
-        tenant = tenant_for(request)
-        return render(
-            request,
-            "terminal.html",
-            tenant,
-            title=f"Terminal · {tenant['name']}",
-            description=tenant.get("tagline", ""),
-        )
+        tenant_for(request)
+        return RedirectResponse(url="/portal", status_code=302)
 
     @app.get("/portal", response_class=HTMLResponse)
     def portal(request: Request):

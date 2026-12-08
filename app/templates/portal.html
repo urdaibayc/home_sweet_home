@@ -9,24 +9,23 @@
     <span>{{ tenant.short_name }}</span>
   </a>
   <nav class="site-nav" aria-label="Principal">
-    <a href="/">Landing</a>
-    <a href="/terminal">Terminal</a>
+    <a href="/">Home</a>
   </nav>
 </header>
 
 <main class="portal-wrap">
   <section class="portal-head">
-    <p class="eyebrow">Portal de trabajo</p>
-    <h1 id="portal-greeting">Hola.</h1>
-    <p class="lede" id="portal-subtitle">Cargando sesión local…</p>
+    <p class="eyebrow">Client Workspace</p>
+    <h1 id="portal-greeting">Hello.</h1>
+    <p class="lede" id="portal-subtitle">Loading session…</p>
   </section>
 
   <section class="panel" id="login-panel" hidden>
-    <h2>Entrar a la demo</h2>
-    <p class="dim">Acceso de demostración con cuentas preconfiguradas. No hay contraseña ni proveedor externo.</p>
+    <h2>Sign in to workspace</h2>
+    <p class="dim">Use the pre-filled demo account (<code>demo@{{ tenant.id }}.example</code>) to view full workspace tasks and charts.</p>
     <form id="demo-login-form" class="inline-form">
-      <label>Correo<input name="email" type="email" value="demo@{{ tenant.id }}.example" required></label>
-      <button class="btn btn-primary" type="submit">Entrar como demo</button>
+      <label>Email<input name="email" type="email" value="demo@{{ tenant.id }}.example" required></label>
+      <button class="btn btn-primary" type="submit">Log in</button>
     </form>
     <p class="form-note" id="login-status" role="status"></p>
   </section>

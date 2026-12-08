@@ -57,10 +57,20 @@ def test_tenant_landing_pages(client: TestClient) -> None:
     assert clinic.status_code == 200
     assert "Consultorios Coyoacán" in clinic.text
     assert "Agendar visita por WhatsApp" in clinic.text
+    assert 'href="/portal"' in clinic.text
+    assert 'href="/terminal"' not in clinic.text
 
     ngo = client.get("/", headers=MIG)
     assert ngo.status_code == 200
     assert "Corredores de Migración" in ngo.text
+    assert 'href="/portal"' in ngo.text
+    assert 'href="/terminal"' not in ngo.text
+
+
+def test_terminal_redirects_to_portal(client: TestClient) -> None:
+    resp = client.get("/terminal", headers=COYO, follow_redirects=False)
+    assert resp.status_code == 302
+    assert resp.headers["location"] == "/portal"
 
 
 def test_localhost_chooser_and_unknown_host(client: TestClient) -> None:

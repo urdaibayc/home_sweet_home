@@ -10,8 +10,7 @@
     <a href="#espacios">Espacios</a>
     <a href="#como-funciona">Cómo funciona</a>
     <a href="#preguntas">Preguntas</a>
-    <a href="/portal">Portal</a>
-    <a class="nav-terminal" href="/terminal">Terminal</a>
+    <a class="nav-terminal" href="/portal">Log in</a>
   </nav>
 </header>
 
@@ -25,25 +24,25 @@
         {% if tenant.id == 'coyoacan' %}
         <a class="btn btn-primary" data-whatsapp-cta href="#contacto">{{ tenant.landing.primary_cta }}</a>
         {% else %}
-        <a class="btn btn-primary" href="/terminal">{{ tenant.landing.primary_cta }}</a>
+        <a class="btn btn-primary" href="/portal">{{ tenant.landing.primary_cta }}</a>
         {% endif %}
         <a class="btn btn-ghost" href="{% if tenant.id == 'coyoacan' %}#espacios{% else %}#contacto{% endif %}">{{ tenant.landing.secondary_cta }}</a>
       </div>
       <p class="microcopy">{{ tenant.address }} · {{ tenant.email }}</p>
     </div>
-    <div class="hero-panel" aria-label="Vista previa del terminal">
+    <div class="hero-panel" aria-label="Client workspace access">
       <div class="mini-terminal">
         <div class="mini-bar">
-          <span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>
-          <span class="mini-title">{{ tenant.domain }}</span>
+          <span class="dot dot-green"></span>
+          <span class="mini-title">{{ tenant.domain }} · Client Portal</span>
         </div>
         <div class="mini-body">
-          <p><span class="prompt">&gt;</span> {{ tenant.greeting[0] }}, visitante<span class="cursor">█</span></p>
-          <p class="dim">// familiaridad: calculando…</p>
-          <p><span class="prompt">&gt;</span> entrar al portal</p>
-          <div class="mini-input">tu@correo.mx<span class="cursor">█</span></div>
-          <div class="mini-actions"><span class="chip">Log In</span><span class="chip chip-ghost">Traditional web</span></div>
-          <p class="dim small">demo local · fixtures JSON</p>
+          <p class="eyebrow">Workspace</p>
+          <p>Log in to inspect active tasks, metrics, and full workspace data.</p>
+          <div class="mini-actions">
+            <a class="btn btn-primary btn-small" href="/portal">Log in →</a>
+          </div>
+          <p class="dim small">Demo account available on the login screen</p>
         </div>
       </div>
     </div>
@@ -137,8 +136,7 @@
     <p>{{ tenant.tagline }}</p>
   </div>
   <div class="footer-links">
-    <a href="/terminal">Terminal</a>
-    <a href="/portal">Portal</a>
+    <a href="/portal">Log in</a>
     <a href="/health">Health</a>
   </div>
   <p class="fineprint">Demo local · {{ tenant.domain }} · sin datos reales</p>
