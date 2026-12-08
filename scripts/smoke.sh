@@ -30,8 +30,8 @@ request coyoacan.localhost "${BASE_URL}/" | grep -q "Consultorios Coyoacán" \
 request migracion.localhost "${BASE_URL}/" | grep -q "Corredores de Migración" \
   && pass "ngo landing" || fail "ngo landing"
 
-request coyoacan.localhost "${BASE_URL}/terminal" | grep -q "terminal-output" \
-  && pass "terminal page" || fail "terminal page"
+test "$(status coyoacan.localhost /terminal)" = "302" \
+  && pass "terminal redirects to portal" || fail "terminal redirect"
 
 request coyoacan.localhost "${BASE_URL}/portal" | grep -q "Galería de gráficas" \
   && pass "portal page" || fail "portal page"
