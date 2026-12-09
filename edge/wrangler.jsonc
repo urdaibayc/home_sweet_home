@@ -7,8 +7,7 @@
     "ORIGIN_URL": "https://home-sweet-home-phn35xlhfa-uc.a.run.app"
   },
   "routes": [
-    { "pattern": "coyoacan.urdaibayc.com", "custom_domain": true },
-    { "pattern": "migracion.urdaibayc.com", "custom_domain": true }
+    { "pattern": "coyoacan.urdaibayc.com", "custom_domain": true }
   ],
   "observability": {
     "enabled": true
