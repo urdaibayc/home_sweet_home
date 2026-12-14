@@ -6,9 +6,7 @@
   "vars": {
     "ORIGIN_URL": "https://home-sweet-home-phn35xlhfa-uc.a.run.app"
   },
-  "routes": [
-    { "pattern": "coyoacan.urdaibayc.com", "custom_domain": true }
-  ],
+  // Custom domains moved to standalone urdaibayc/coyoacan and urdaibayc/migracion repos.
   "observability": {
     "enabled": true
   }
